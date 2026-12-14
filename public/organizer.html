@@ -7,10 +7,10 @@
     <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-inner">
+    <header class="top-bar">
+        <div class="top-bar-inner">
             <a href="/">Event Ticketing</a>
-            <nav aria-label="Primary">
+            <nav class="top-nav" aria-label="Primary">
                 <a href="/">Events</a>
                 <a href="/tickets">My Tickets</a>
                 <a href="/organizer">Organizer</a>
@@ -21,32 +21,40 @@
         </div>
     </header>
 
-    <main class="container">
+    <main class="page-wrap">
         <h1>Organizer Dashboard</h1>
         <p id="org-status" role="status" aria-live="polite"></p>
 
-        <section>
+        <section class="panel-card">
             <h2>Create Draft Event</h2>
-            <form id="create-event-form">
-                <label for="evt-title">Title</label>
-                <input id="evt-title" type="text" required />
+            <form id="create-event-form" class="form-stack">
+                <div class="form-field">
+                    <label for="evt-title">Title</label>
+                    <input id="evt-title" type="text" required />
+                </div>
 
-                <label for="evt-city">City</label>
-                <input id="evt-city" type="text" required />
+                <div class="form-field">
+                    <label for="evt-city">City</label>
+                    <input id="evt-city" type="text" required />
+                </div>
 
-                <label for="evt-venue">Venue</label>
-                <input id="evt-venue" type="text" />
+                <div class="form-field">
+                    <label for="evt-venue">Venue</label>
+                    <input id="evt-venue" type="text" />
+                </div>
 
-                <label for="evt-starts">Starts at</label>
-                <input id="evt-starts" type="datetime-local" required />
+                <div class="form-field">
+                    <label for="evt-starts">Starts at</label>
+                    <input id="evt-starts" type="datetime-local" required />
+                </div>
 
-                <button type="submit">Create Event</button>
+                <button type="submit" class="btn-primary">Create Event</button>
             </form>
         </section>
 
         <section>
             <h2>My Events</h2>
-            <div id="org-events-list"></div>
+            <div id="org-events-list" class="form-stack"></div>
         </section>
     </main>
 
