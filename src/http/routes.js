@@ -24,14 +24,48 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, authService, authSecret, now }) {
+export function registerApiRoutes(router, {  eventService,
+    bookingService,
+    waitlistService,
+    checkinService,
+    authService,
+    authSecret,
+    now,
+    loginLimiter = () => {},
+    checkinLimiter = () => {},
+  },
+) {
   const { optionalUser, requireUser, requireRole } = createGuards({ authSecret, now });
 
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
 
   // --- Accounts: anyone can reach these two ---
   router.post('/api/auth/signup', async ({ body }) => ({ status: 201, body: await authService.signup(body) }));
-  router.post('/api/auth/login', async ({ body }) => ({ status: 200, body: await authService.login(body) }));
+   router.post('/api/auth/login', async ({ request, body }) => {
+    loginLimiter(request.socket?.remoteAddress ?? 'unknown');
+    return { status: 200, body: await authService.login(body) };
+  });
+  router.post('/api/waitlist', async ({ request, body }) => ({
+    status: 201,
+    body: await waitlistService.join(requireRole(request, 'attendee').id, body),
+  }));
+
+  router.get('/api/waitlist', async ({ request }) => ({
+    status: 200,
+    body: { entries: await waitlistService.listMine(requireRole(request, 'attendee').id) },
+  }));
+
+  router.post('/api/waitlist/:id/accept', async ({ request, params }) => ({
+    status: 200,
+    body: await waitlistService.accept(requireRole(request, 'attendee').id, params.id),
+  }));
+
+  router.post('/api/checkin', async ({ request, body }) => {
+    const staff = requireRole(request, 'staff');
+    checkinLimiter(request.socket?.remoteAddress ?? 'unknown');
+    return { status: 200, body: await checkinService.checkIn(staff.id, body) };
+  });
+
   router.get('/api/auth/me', async ({ request }) => ({
     status: 200,
     body: await authService.me(requireUser(request).id),

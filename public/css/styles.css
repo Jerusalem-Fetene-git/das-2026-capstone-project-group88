@@ -59,3 +59,83 @@ button:disabled { background: var(--line); border-color: var(--line); color: var
 #checkout { margin-top: 24px; border-color: var(--green); }
 #checkout:empty { display: none; }
 .countdown { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+
+/* Clean layout helpers for Login, Tickets, Organizer, and Check-in pages */
+.top-bar {
+  background: #111827;
+  color: #ffffff;
+  padding: 0.9rem 1.5rem;
+}
+.top-bar-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.top-bar a {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+}
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+}
+.page-wrap {
+  max-width: 960px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.auth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.panel-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+.btn-primary {
+  background: #007a3d;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.btn-primary:hover {
+  background: #006030;
+}

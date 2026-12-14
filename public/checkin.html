@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Check-In — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <a href="/">Event Ticketing</a>
+            <nav class="top-nav" aria-label="Primary">
+                <a href="/">Events</a>
+                <a href="/tickets">My Tickets</a>
+                <a href="/organizer">Organizer</a>
+                <a href="/checkin">Check-in</a>
+                <a href="/login">Login</a>
+                <a href="/docs">API docs</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-wrap">
+        <h1>Staff QR Ticket Check-In</h1>
+        <p id="staff-status" role="status" aria-live="polite"></p>
+
+        <section class="panel-card">
+            <form id="checkin-form" class="form-stack">
+                <div class="form-field">
+                    <label for="token-input">Signed QR Ticket Code</label>
+                    <textarea id="token-input" rows="3" required placeholder="Paste QR code starting with tkt1."></textarea>
+                </div>
+
+                <div class="form-field">
+                    <label for="event-id-input">Event ID (optional — locks scan to one event)</label>
+                    <input id="event-id-input" type="text" placeholder="Optional event id" />
+                </div>
+
+                <button type="submit" class="btn-primary">Scan &amp; Admit</button>
+            </form>
+        </section>
+
+        <div id="checkin-result" class="panel-card" role="status" aria-live="assertive" hidden></div>
+    </main>
+
+    <script type="module" src="/js/pages/checkin.js"></script>
+</body>
+</html>

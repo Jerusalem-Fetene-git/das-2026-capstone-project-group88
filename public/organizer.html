@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Organizer Studio — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/">Event Ticketing</a>
+            <nav aria-label="Primary">
+                <a href="/">Events</a>
+                <a href="/tickets">My Tickets</a>
+                <a href="/organizer">Organizer</a>
+                <a href="/checkin">Check-in</a>
+                <a href="/login">Login</a>
+                <a href="/docs">API docs</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>Organizer Dashboard</h1>
+        <p id="org-status" role="status" aria-live="polite"></p>
+
+        <section>
+            <h2>Create Draft Event</h2>
+            <form id="create-event-form">
+                <label for="evt-title">Title</label>
+                <input id="evt-title" type="text" required />
+
+                <label for="evt-city">City</label>
+                <input id="evt-city" type="text" required />
+
+                <label for="evt-venue">Venue</label>
+                <input id="evt-venue" type="text" />
+
+                <label for="evt-starts">Starts at</label>
+                <input id="evt-starts" type="datetime-local" required />
+
+                <button type="submit">Create Event</button>
+            </form>
+        </section>
+
+        <section>
+            <h2>My Events</h2>
+            <div id="org-events-list"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/js/pages/organizer.js"></script>
+</body>
+</html>

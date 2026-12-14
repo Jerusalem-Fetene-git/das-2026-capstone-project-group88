@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Tickets &amp; Waitlist — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/">Event Ticketing</a>
+            <nav aria-label="Primary">
+                <a href="/">Events</a>
+                <a href="/tickets">My Tickets</a>
+                <a href="/organizer">Organizer</a>
+                <a href="/checkin">Check-in</a>
+                <a href="/login">Login</a>
+                <a href="/docs">API docs</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>My Bookings &amp; Tickets</h1>
+        <p id="tickets-status" role="status" aria-live="polite"></p>
+        <div id="bookings-list"></div>
+
+        <h2>My Waitlist</h2>
+        <div id="waitlist-list"></div>
+    </main>
+
+    <script type="module" src="/js/pages/tickets.js"></script>
+</body>
+</html>
