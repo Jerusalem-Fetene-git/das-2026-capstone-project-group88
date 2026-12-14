@@ -13,6 +13,7 @@ export function createMemoryRepository() {
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const waitlist = [];
 
   return {
     async insertUser(user) {
@@ -93,7 +94,70 @@ export function createMemoryRepository() {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
     },
-
+          async compareAndSetBookingStatus({ reference, expectedStatus, nextStatus, refundCents = 0, cancelledAt = null, expiredAt = null }) {
+      const existing = bookings.get(reference);
+      if (!existing || existing.status !== expectedStatus) return false;
+      existing.status = nextStatus;
+      existing.refundCents = refundCents;
+      if (cancelledAt !== null) existing.cancelledAt = cancelledAt;
+      if (expiredAt !== null) existing.expiredAt = expiredAt;
+      return true;
+    },
+    async listExpiredPendingBookings(cutoffIso) {
+      return [...bookings.values()]
+        .filter((b) => b.status === 'pending' && b.createdAt <= cutoffIso)
+        .map(copy);
+    },
+    async checkInBooking(reference, staffId, nowIso) {
+      const existing = bookings.get(reference);
+      if (!existing || existing.status !== 'paid' || existing.checkedInAt) return false;
+      existing.status = 'checked_in';
+      existing.checkedInAt = nowIso;
+      existing.checkedInBy = staffId;
+      return true;
+    },
+    async insertWaitlist(entry) {
+      const saved = { ...copy(entry), seq: waitlist.length + 1 };
+      waitlist.push(saved);
+      return copy(saved);
+    },
+    async findWaitlistById(id) {
+      return copy(waitlist.find((w) => w.id === id));
+    },
+    async findActiveWaitlist(userId, tierId) {
+      return copy(waitlist.find((w) => w.userId === userId && w.tierId === tierId && (w.status === 'waiting' || w.status === 'offered')));
+    },
+    async findNextWaiting(tierId, maxQuantity) {
+      return copy(waitlist.find((w) => w.tierId === tierId && w.status === 'waiting' && w.quantity <= maxQuantity));
+    },
+    async offerWaitlist(id, offeredAt, offerExpiresAt) {
+      const w = waitlist.find((item) => item.id === id && item.status === 'waiting');
+      if (!w) return false;
+      w.status = 'offered';
+      w.offeredAt = offeredAt;
+      w.offerExpiresAt = offerExpiresAt;
+      return true;
+    },
+    async acceptWaitlist(id) {
+      const w = waitlist.find((item) => item.id === id && item.status === 'offered');
+      if (!w) return false;
+      w.status = 'accepted';
+      return true;
+    },
+    async expireWaitlist(id) {
+      const w = waitlist.find((item) => item.id === id && item.status === 'offered');
+      if (!w) return false;
+      w.status = 'expired';
+      return true;
+    },
+    async listExpiredWaitlistOffers(nowIso) {
+      return waitlist
+        .filter((w) => w.status === 'offered' && w.offerExpiresAt && w.offerExpiresAt <= nowIso)
+        .map(copy);
+    },
+    async listWaitlistForUser(userId) {
+      return waitlist.filter((w) => w.userId === userId).slice().reverse().map(copy);
+    },
     close() {},
   };
 }

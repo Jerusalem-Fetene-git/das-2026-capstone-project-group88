@@ -332,6 +332,70 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/waitlist': {
+      post: {
+        tags: ['Waitlist'],
+        summary: 'Join a waitlist',
+        operationId: 'joinWaitlist',
+        security: asUser,
+        requestBody: { required: true, ...json(ref('NewWaitlist')) },
+        responses: {
+          201: { description: 'Waitlist entry created.', ...json(ref('WaitlistEntry')) },
+          400: errors.validation,
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          404: errors.notFound,
+          409: errorResponse('Tier is not sold out or user is already waiting.', ['NOT_SOLD_OUT', 'ALREADY_ON_WAITLIST', 'INVALID_STATE']),
+        },
+      },
+      get: {
+        tags: ['Waitlist'],
+        summary: 'My waitlist entries',
+        operationId: 'listMyWaitlist',
+        security: asUser,
+        responses: {
+          200: {
+            description: 'Your waitlist entries.',
+            ...json({ type: 'object', properties: { entries: { type: 'array', items: ref('WaitlistEntry') } } }),
+          },
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+        },
+      },
+    },
+    '/api/waitlist/{id}/accept': {
+      post: {
+        tags: ['Waitlist'],
+        summary: 'Accept a waitlist offer',
+        operationId: 'acceptWaitlistOffer',
+        security: asUser,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Offer accepted and pending booking created.', ...json(ref('WaitlistAcceptResult')) },
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          404: errors.notFound,
+          409: errorResponse('Offer expired or not active.', ['OFFER_EXPIRED', 'INVALID_STATE']),
+        },
+      },
+    },
+    '/api/checkin': {
+      post: {
+        tags: ['Check-in'],
+        summary: 'Scan a QR ticket code (staff only)',
+        operationId: 'checkin',
+        security: asUser,
+        requestBody: { required: true, ...json(ref('CheckinRequest')) },
+        responses: {
+          200: { description: 'Ticket admitted.', ...json(ref('CheckinResult')) },
+          400: errorResponse('Forged or invalid code.', ['INVALID', 'VALIDATION']),
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          409: errorResponse('Already used, cancelled, or wrong event.', ['ALREADY_CHECKED_IN', 'INVALID_STATE', 'WRONG_EVENT']),
+          429: errorResponse('Too many check-in attempts.', ['RATE_LIMITED']),
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -475,6 +539,53 @@ export const openApiDocument = {
           createdAt: { type: 'string', format: 'date-time' },
           paidAt: { type: 'string', format: 'date-time' },
           cancelledAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      NewWaitlist: {
+        type: 'object',
+        required: ['tierId'],
+        properties: {
+          tierId: { type: 'string' },
+          quantity: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
+        },
+      },
+      WaitlistEntry: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          eventId: { type: 'string' },
+          tierId: { type: 'string' },
+          userId: { type: 'string' },
+          quantity: { type: 'integer' },
+          status: { type: 'string', enum: ['waiting', 'offered', 'accepted', 'expired', 'cancelled'] },
+          offeredAt: { type: 'string', format: 'date-time' },
+          offerExpiresAt: { type: 'string', format: 'date-time' },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      WaitlistAcceptResult: {
+        type: 'object',
+        properties: {
+          entry: ref('WaitlistEntry'),
+          booking: ref('Booking'),
+        },
+      },
+      CheckinRequest: {
+        type: 'object',
+        required: ['token'],
+        properties: {
+          token: { type: 'string' },
+          eventId: { type: 'string' },
+        },
+      },
+      CheckinResult: {
+        type: 'object',
+        properties: {
+          admitted: { type: 'boolean' },
+          reference: { type: 'string' },
+          eventId: { type: 'string' },
+          quantity: { type: 'integer' },
+          checkedInAt: { type: 'string', format: 'date-time' },
         },
       },
     },
