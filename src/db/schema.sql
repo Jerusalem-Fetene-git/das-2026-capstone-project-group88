@@ -10,51 +10,71 @@
 -- only as a scrypt hash, never as text. connection.js adds password_hash to a
 -- database made before Build 9.
 CREATE TABLE IF NOT EXISTS users (
-  id             TEXT PRIMARY KEY,
-  name           TEXT,
-  email          TEXT UNIQUE,
-  role           TEXT CHECK (role IN ('organizer', 'attendee', 'staff')),
-  password_hash  TEXT,
-  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    id             TEXT PRIMARY KEY,
+    name           TEXT,
+    email          TEXT UNIQUE,
+    role           TEXT CHECK (role IN ('organizer', 'attendee', 'staff')),
+    password_hash  TEXT,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS events (
-  id            TEXT PRIMARY KEY,
-  organizer_id  TEXT NOT NULL REFERENCES users (id),
-  title         TEXT NOT NULL CHECK (length(trim(title)) > 0),
-  city          TEXT NOT NULL CHECK (length(trim(city)) > 0),
-  venue         TEXT NOT NULL DEFAULT '',
-  starts_at     TEXT NOT NULL,
-  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published'))
+    id            TEXT PRIMARY KEY,
+    organizer_id  TEXT NOT NULL REFERENCES users (id),
+    title         TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    city          TEXT NOT NULL CHECK (length(trim(city)) > 0),
+    venue         TEXT NOT NULL DEFAULT '',
+    starts_at     TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published'))
 );
 
 CREATE TABLE IF NOT EXISTS ticket_tiers (
-  id           TEXT PRIMARY KEY,
-  event_id     TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
-  name         TEXT NOT NULL CHECK (length(trim(name)) > 0),
-  -- Money is always whole cents.
-  price_cents  INTEGER NOT NULL CHECK (typeof(price_cents) = 'integer' AND price_cents >= 0),
-  capacity     INTEGER NOT NULL CHECK (typeof(capacity) = 'integer' AND capacity >= 1),
-  sold         INTEGER NOT NULL DEFAULT 0,
-  -- The last line of defence against overselling.
-  CHECK (sold >= 0 AND sold <= capacity)
+    id           TEXT PRIMARY KEY,
+    event_id     TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    name         TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    -- Money is always whole cents.
+    price_cents  INTEGER NOT NULL CHECK (typeof(price_cents) = 'integer' AND price_cents >= 0),
+    capacity     INTEGER NOT NULL CHECK (typeof(capacity) = 'integer' AND capacity >= 1),
+    sold         INTEGER NOT NULL DEFAULT 0,
+    -- The last line of defence against overselling.
+    CHECK (sold >= 0 AND sold <= capacity)
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
-  id            TEXT PRIMARY KEY,
-  reference     TEXT NOT NULL UNIQUE,
-  user_id       TEXT NOT NULL REFERENCES users (id),
-  event_id      TEXT NOT NULL REFERENCES events (id),
-  tier_id       TEXT NOT NULL REFERENCES ticket_tiers (id),
-  quantity      INTEGER NOT NULL CHECK (typeof(quantity) = 'integer' AND quantity BETWEEN 1 AND 10),
-  amount_cents  INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer' AND amount_cents >= 0),
-  status        TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
-  charge_id     TEXT,
-  created_at    TEXT NOT NULL,
-  paid_at       TEXT,
-  cancelled_at  TEXT
+    id            TEXT PRIMARY KEY,
+    reference     TEXT NOT NULL UNIQUE,
+    user_id       TEXT NOT NULL REFERENCES users (id),
+    event_id      TEXT NOT NULL REFERENCES events (id),
+    tier_id       TEXT NOT NULL REFERENCES ticket_tiers (id),
+    quantity      INTEGER NOT NULL CHECK (typeof(quantity) = 'integer' AND quantity BETWEEN 1 AND 10),
+    amount_cents  INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer' AND amount_cents >= 0),
+    status        TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
+    charge_id     TEXT,
+    created_at    TEXT NOT NULL,
+    paid_at       TEXT,
+    cancelled_at  TEXT,
+    refund_cents  INTEGER CHECK (refund_cents IS NULL OR (typeof(refund_cents) = 'integer' AND refund_cents >= 0)),
+    expired_at    TEXT,
+    checked_in_at TEXT,
+    checked_in_by TEXT REFERENCES users (id)
 );
 
 CREATE INDEX IF NOT EXISTS ticket_tiers_event_id ON ticket_tiers (event_id);
 CREATE INDEX IF NOT EXISTS bookings_tier_id ON bookings (tier_id);
 CREATE INDEX IF NOT EXISTS bookings_user_id ON bookings (user_id);
+
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+    seq              INTEGER PRIMARY KEY AUTOINCREMENT,
+    id               TEXT NOT NULL UNIQUE,
+    event_id         TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    tier_id          TEXT NOT NULL REFERENCES ticket_tiers (id) ON DELETE CASCADE,
+    user_id          TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    quantity         INTEGER NOT NULL CHECK (typeof(quantity) = 'integer' AND quantity BETWEEN 1 AND 10),
+    status           TEXT NOT NULL CHECK (status IN ('waiting', 'offered', 'accepted', 'expired', 'cancelled')),
+    offered_at       TEXT,
+    offer_expires_at TEXT,
+    created_at       TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS waitlist_fifo_idx
+    ON waitlist_entries (tier_id, status, seq);

@@ -5,6 +5,7 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { Router } from './router.js';
+import { applySecurityHeaders } from './securityHeaders.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const CONTENT_TYPES = {
@@ -36,6 +37,15 @@ const STATUS_BY_CODE = {
   SOLD_OUT: 409,
   INVALID_STATE: 409,
   INVALID_TRANSITION: 409,
+  EVENT_STARTED: 409,
+BOOKING_EXPIRED: 409,
+NOT_SOLD_OUT: 409,
+ALREADY_ON_WAITLIST: 409,
+OFFER_EXPIRED: 409,
+ALREADY_CHECKED_IN: 409,
+WRONG_EVENT: 409,
+RATE_LIMITED: 429,
+INVALID: 400,
 };
 
 function sendJson(response, status, body) {
@@ -127,6 +137,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
   }
 
   return createServer(async (request, response) => {
+    applySecurityHeaders(response);
     try {
       const url = new URL(request.url, 'http://localhost');
       const route = router.match(request.method ?? 'GET', url.pathname);
@@ -152,6 +163,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
         sendError(response, STATUS_BY_CODE[error.code] ?? 400, error.code, error.message);
         return;
       }
+      console.error('[500]', error);
       sendError(response, 500, 'INTERNAL_ERROR', 'An unexpected error occurred');
     }
   });

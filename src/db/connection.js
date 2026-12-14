@@ -13,21 +13,28 @@ const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 export const MEMORY = ':memory:';
 
 export function openDatabase(path = MEMORY) {
-  if (path !== MEMORY) mkdirSync(dirname(path), { recursive: true });
+    if (path !== MEMORY) mkdirSync(dirname(path), { recursive: true });
 
-  const db = new DatabaseSync(path);
-  // SQLite does not check FOREIGN KEY constraints unless it is asked to.
-  db.exec('PRAGMA foreign_keys = ON;');
-  if (path !== MEMORY) {
-    // Readers do not block the writer, and a second process waits up to 5 s
-    // for a lock instead of failing at once.
-    db.exec('PRAGMA journal_mode = WAL;');
-    db.exec('PRAGMA busy_timeout = 5000;');
-  }
-  db.exec(SCHEMA);
-  // A database made before Build 9 has no password_hash column. CREATE TABLE IF
-  // NOT EXISTS does not change an existing table, so add the column here.
-  const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
-  if (!userColumns.includes('password_hash')) db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
-  return db;
+    const db = new DatabaseSync(path);
+    // SQLite does not check FOREIGN KEY constraints unless it is asked to.
+    db.exec('PRAGMA foreign_keys = ON;');
+    if (path !== MEMORY) {
+        // Readers do not block the writer, and a second process waits up to 5 s
+        // for a lock instead of failing at once.
+        db.exec('PRAGMA journal_mode = WAL;');
+        db.exec('PRAGMA busy_timeout = 5000;');
+    }
+    db.exec(SCHEMA);
+
+    // Migrate existing pre-Build 8/9 databases cleanly
+    const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
+    if (!userColumns.includes('password_hash')) db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+
+    const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name);
+    if (!bookingColumns.includes('refund_cents')) db.exec('ALTER TABLE bookings ADD COLUMN refund_cents INTEGER');
+    if (!bookingColumns.includes('expired_at')) db.exec('ALTER TABLE bookings ADD COLUMN expired_at TEXT');
+    if (!bookingColumns.includes('checked_in_at')) db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
+    if (!bookingColumns.includes('checked_in_by')) db.exec('ALTER TABLE bookings ADD COLUMN checked_in_by TEXT');
+
+    return db;
 }
