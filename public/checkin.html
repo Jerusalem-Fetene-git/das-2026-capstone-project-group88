@@ -1,0 +1,30 @@
+<!-- public/checkin.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Door Check-In — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+    <main class="container">
+        <nav aria-label="Primary">
+            <a href="/">Browse Events</a>
+            <a href="/login">Account</a>
+        </nav>
+        <h1>Staff Ticket Check-In</h1>
+        <form id="checkin-form">
+            <label for="token-input">Signed QR Ticket Code</label>
+            <textarea id="token-input" rows="3" required placeholder="Paste QR code starting with tkt1."></textarea>
+
+            <label for="event-id-input">Event ID (optional lock to this door)</label>
+            <input id="event-id-input" type="text" placeholder="Optional event id" />
+
+            <button type="submit">Scan &amp; Admit</button>
+        </form>
+        <div id="checkin-result" role="status" aria-live="polite"></div>
+    </main>
+    <script type="module" src="/js/pages/checkin.js"></script>
+</body>
+</html>
